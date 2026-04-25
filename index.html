@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Inventory Shrinkage Control Hub | Auto-Save Local Storage</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: linear-gradient(145deg, #eef2f9 0%, #e0e8f2 100%);
+      font-family: 'Inter', sans-serif;
+      padding: 2rem 1.5rem;
+      color: #132e3a;
+    }
+    .container { max-width: 1500px; margin: 0 auto; }
+    .hero { text-align: center; margin-bottom: 2rem; }
+    .hero h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0a2e3f, #1c6f8c);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero .sub {
+      color: #2b6c8a;
+      font-weight: 500;
+      border-bottom: 2px solid rgba(44,139,172,0.3);
+      display: inline-block;
+      padding-bottom: 8px;
+      margin-top: 10px;
+    }
+    .tab-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid rgba(68,114,140,0.2);
+      padding-bottom: 0.5rem;
+      justify-content: center;
+    }
+    .tab-btn {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(2px);
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.7rem 1.6rem;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #1d4e66;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tab-btn:hover { background: #ffffff; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+    .tab-btn.active { background: #1f6e8c; color: white; box-shadow: 0 10px 18px -6px #1f6e8c60; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .print-btn {
+      background: #2c7a5e; border: none; padding: 0.5rem 1rem; border-radius: 40px; color: white;
+      font-weight: 600; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .print-btn:hover { background: #1e5f48; }
+    .tab-panel { display: none; animation: fadeSlide 0.3s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 2rem; margin-bottom: 2rem; }
+    .card {
+      background: #ffffff; border-radius: 28px; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+      padding: 1.7rem; transition: 0.25s; border: 1px solid rgba(200,220,235,0.6);
+    }
+    .card:hover { transform: translateY(-4px); }
+    .card h3 { font-size: 1.4rem; font-weight: 700; color: #195e7a; margin-bottom: 1.4rem; border-left: 5px solid #3d9abb; padding-left: 16px; }
+    .form-group { margin-bottom: 1.3rem; }
+    .form-group label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #2d6d89; margin-bottom: 6px; display: block; }
+    .input-icon { position: relative; }
+    .input-icon i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #679bb3; z-index: 1; }
+    .input-icon input, .num-input { width: 100%; padding: 0.8rem 0.8rem 0.8rem 2.2rem; border-radius: 20px; border: 1px solid #dbe9f2; font-size: 0.9rem; font-family: 'Inter', monospace; }
+    .result-card { background: #eef4fa; border-radius: 24px; padding: 0.8rem 1rem; margin-top: 1rem; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; font-weight: 600; }
+    .result-value { font-size: 1.5rem; font-weight: 800; color: #15607b; }
+    .interpretation { background: #f7fafd; padding: 12px 16px; border-radius: 20px; font-size: 0.75rem; border-left: 3px solid #3d9abb; margin-top: 12px; color: #215f77; }
+    .dashboard-table-wrapper { overflow-x: auto; margin: 1.5rem 0; border-radius: 28px; background: white; box-shadow: 0 6px 18px rgba(0,0,0,0.05); }
+    .kpi-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .kpi-table th, .kpi-table td { padding: 1rem 0.8rem; text-align: center; border-bottom: 1px solid #eef2f5; }
+    .kpi-table th { background: #e7f0f5; font-weight: 700; color: #114d64; }
+    .editable-cell { background: #fffef7; border: 1px solid #cde3ef; border-radius: 16px; padding: 0.5rem 0.6rem; width: 100px; text-align: center; font-family: monospace; font-size: 0.85rem; }
+    .image-reference { text-align: center; background: #f2f6fa; border-radius: 44px; padding: 1.5rem; }
+    .image-reference img { max-width: 100%; border-radius: 32px; cursor: pointer; transition: 0.2s; box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+    .image-reference img:hover { opacity: 0.95; transform: scale(1.01); }
+    .footer-note { margin-top: 3rem; text-align: center; font-size: 0.7rem; color: #527a90; border-top: 1px solid #c8dce9; padding-top: 1.5rem; }
+    @media (max-width: 760px) { body { padding: 1rem; } .card-grid { gap: 1rem; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1><i class="fas fa-chart-line"></i> INVENTORY SHRINKAGE CONTROL CENTER</h1>
+    <div class="sub">5 Effective Controls • Auto-Save Local Storage • Kalkulator + Print</div>
+  </div>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="tabCycle"><i class="fas fa-chart-pie"></i> Cycle & Receiving</button>
+    <button class="tab-btn" data-tab="tabPos"><i class="fas fa-cash-register"></i> POS Exceptions</button>
+    <button class="tab-btn" data-tab="tabRfid"><i class="fas fa-rss"></i> RFID / Barcode</button>
+    <button class="tab-btn" data-tab="tabEmployee"><i class="fas fa-users"></i> Accountability</button>
+    <button class="tab-btn" data-tab="tabDashboard"><i class="fas fa-tachometer-alt"></i> KPI Dashboard</button>
+    <button class="tab-btn" data-tab="tabReference"><i class="fas fa-image"></i> Acuan Rumus</button>
+  </div>
+
+  <!-- TAB 1 -->
+  <div id="tabCycle" class="tab-panel active-panel">
+    <div class="panel-header"><h2>📦 Cycle Counting & Receiving</h2><button class="print-btn" onclick="printCurrentTab()"><i class="fas fa-print"></i> Cetak Panel</button></div>
+    <div class="card-grid">
+      <div class="card"><h3>Inventory Accuracy & Risk</h3>
+        <div class="form-group"><label>System Stock (Units)</label><div class="input-icon"><i class="fas fa-boxes"></i><input type="text" id="sysStock" value="1250" class="num-input"></div></div>
+        <div class="form-group"><label>Physical Stock (Counted)</label><div class="input-icon"><i class="fas fa-clipboard-list"></i><input type="text" id="phyStock" value="1227" class="num-input"></div></div>
+        <div class="result-card"><span>📈 Inventory Accuracy %</span><span class="result-value" id="invAccuracy">--</span></div>
+        <div class="result-card"><span>⚖️ Variance %</span><span class="result-value" id="variancePct">--</span></div>
+        <div class="interpretation" id="invAccuracyInterp"></div>
+        <div class="form-group"><label>Unit Cost ($)</label><input type="text" id="unitCost" value="45.5" class="num-input"></div>
+        <div class="form-group"><label>Sales Volume</label><input type="text" id="salesVol" value="2200" class="num-input"></div>
+        <div class="form-group"><label>Shrinkage History Factor (1-10)</label><input type="text" id="riskFactor" value="2.5" class="num-input"></div>
+        <div class="result-card"><span>🎯 Risk Score</span><span class="result-value" id="riskScore">--</span></div>
+      </div>
+      <div class="card"><h3>Receiving SOP Metrics</h3>
+        <div class="form-group"><label>Correctly Received Units</label><input type="text" id="correctUnits" value="985" class="num-input"></div>
+        <div class="form-group"><label>Total Received Units</label><input type="text" id="totalUnitsRec" value="990" class="num-input"></div>
+        <div class="result-card"><span>Receiving Accuracy %</span><span class="result-value" id="recAccuracy">--</span></div>
+        <div class="interpretation" id="recInterp"></div>
+        <div class="form-group"><label>Discrepancy Units</label><input type="text" id="discUnits" value="6" class="num-input"></div>
+        <div class="form-group"><label>Total Delivered Units</label><input type="text" id="totalDelivered" value="1000" class="num-input"></div>
+        <div class="result-card"><span>Supplier Discrepancy Rate %</span><span class="result-value" id="supplierDiscRate">--</span></div>
+        <div class="form-group"><label>Discrepancy Value ($)</label><input type="text" id="discValue" value="320" class="num-input"></div>
+        <div class="form-group"><label>Total Purchase Value ($)</label><input type="text" id="purchaseValue" value="48000" class="num-input"></div>
+        <div class="result-card"><span>Discrepancy Value Impact %</span><span class="result-value" id="discImpact">--</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2 POS -->
+  <div id="tabPos" class="tab-panel">
+    <div class="panel-header"><h2>🧾 POS Exception Monitoring</h2><button class="print-btn" onclick="printCurrentTab()"><i class="fas fa-print"></i> Cetak Panel</button></div>
+    <div class="card-grid">
+      <div class="card"><h3>Exception Monitor</h3>
+        <div class="form-group"><label>Total Refund Value ($)</label><input type="text" id="refundVal" value="1850" class="num-input"></div>
+        <div class="form-group"><label>Total Sales ($)</label><input type="text" id="totalSales" value="105000" class="num-input"></div>
+        <div class="result-card"><span>Refund Ratio %</span><span class="result-value" id="refundRatio">--</span></div>
+        <div class="interpretation" id="refundInterp"></div>
+        <div class="form-group"><label>Void Transactions (count)</label><input type="text" id="voidTxns" value="42" class="num-input"></div>
+        <div class="form-group"><label>Total Transactions</label><input type="text" id="totalTxns" value="4100" class="num-input"></div>
+        <div class="result-card"><span>Void Rate %</span><span class="result-value" id="voidRate">--</span></div>
+        <div class="form-group"><label>Total Discount Amount ($)</label><input type="text" id="discountAmt" value="2400" class="num-input"></div>
+        <div class="result-card"><span>Discount Rate %</span><span class="result-value" id="discountRate">--</span></div>
+      </div>
+      <div class="card"><h3>Employee Exception</h3>
+        <div class="form-group"><label>Exceptions by Employee</label><input type="text" id="empExceptions" value="18" class="num-input"></div>
+        <div class="form-group"><label>Transactions Handled (employee)</label><input type="text" id="empTxns" value="680" class="num-input"></div>
+        <div class="result-card"><span>Exception Rate per Employee %</span><span class="result-value" id="exceptionPerEmp">--</span></div>
+        <div class="interpretation" id="excInterp"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3 RFID -->
+  <div id="tabRfid" class="tab-panel">
+    <div class="panel-header"><h2>📡 RFID & Barcode Tracking</h2><button class="print-btn" onclick="printCurrentTab()"><i class="fas fa-print"></i> Cetak Panel</button></div>
+    <div class="card-grid">
+      <div class="card"><h3>Visibility & RFID Accuracy</h3>
+        <div class="form-group"><label>Tracked Inventory (units)</label><input type="text" id="trackedInv" value="9270" class="num-input"></div>
+        <div class="form-group"><label>Total Inventory (units)</label><input type="text" id="totalInventory" value="9650" class="num-input"></div>
+        <div class="result-card"><span>Inventory Visibility %</span><span class="result-value" id="visibilityPct">--</span></div>
+        <div class="form-group"><label>Successfully Read Tags</label><input type="text" id="successReads" value="4890" class="num-input"></div>
+        <div class="form-group"><label>Total Tags Scanned</label><input type="text" id="totalTags" value="4980" class="num-input"></div>
+        <div class="result-card"><span>Tag Read Accuracy %</span><span class="result-value" id="tagReadAcc">--</span></div>
+        <div class="form-group"><label>Detection Lag (days)</label><input type="text" id="detectionDays" value="5" class="num-input"></div>
+        <div class="result-card"><span>Stock Loss Detection Speed</span><span class="result-value" id="detectionSpeedDisplay">--</span></div>
+        <div class="interpretation" id="rfidInterp"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4 EMPLOYEE -->
+  <div id="tabEmployee" class="tab-panel">
+    <div class="panel-header"><h2><i class="fas fa-users"></i> Employee Accountability & Shrinkage</h2><button class="print-btn" onclick="printCurrentTab()"><i class="fas fa-print"></i> Cetak Panel</button></div>
+    <div class="card-grid">
+      <div class="card"><h3>Shrinkage Utama</h3>
+        <div class="form-group"><label>Book Inventory ($)</label><input type="text" id="bookInv" value="158000" class="num-input"></div>
+        <div class="form-group"><label>Actual Inventory ($)</label><input type="text" id="actualInv" value="156500" class="num-input"></div>
+        <div class="form-group"><label>Sales ($ Period)</label><input type="text" id="salesPeriod" value="275000" class="num-input"></div>
+        <div class="result-card"><span>📉 Shrinkage %</span><span class="result-value" id="shrinkagePctMain">--</span></div>
+        <div class="interpretation" id="shrinkInterp"></div>
+        <div class="form-group"><label>Section Shrinkage ($)</label><input type="text" id="sectionShrinkValue" value="860" class="num-input"></div>
+        <div class="form-group"><label>Section Sales ($)</label><input type="text" id="sectionSales" value="89500" class="num-input"></div>
+        <div class="result-card"><span>Section Shrinkage %</span><span class="result-value" id="sectionShrinkPct">--</span></div>
+      </div>
+      <div class="card"><h3>Ownership KPIs</h3>
+        <div class="interpretation">Assign ownership per dept, track exception per employee.</div>
+        <div class="form-group"><label>Exceptions per Employee (global)</label><input type="text" id="empExceptionsGlobal" value="18" class="num-input"></div>
+        <div class="form-group"><label>Transactions Handled (global)</label><input type="text" id="empTxnsGlobal" value="680" class="num-input"></div>
+        <div class="result-card"><span>Exception Rate Pegawai %</span><span class="result-value" id="exceptionPerEmpGlobal">--</span></div>
+        <div class="interpretation" id="empExcInterp"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5 DASHBOARD EDITABLE -->
+  <div id="tabDashboard" class="tab-panel">
+    <div class="panel-header"><h2>📊 Integrated KPI Dashboard (Editable)</h2><button class="print-btn" onclick="printCurrentTab()"><i class="fas fa-print"></i> Cetak Panel</button></div>
+    <div class="card">
+      <h3>KPI Tracker — Edit nilai This Week, Last Week, Target</h3>
+      <div class="dashboard-table-wrapper">
+        <table class="kpi-table" id="dynamicKpiTable">
+          <thead><tr><th>KPI</th><th>This Week</th><th>Last Week</th><th>Trend</th><th>Target</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Inventory Accuracy %</td><td><input type="text" id="tw_inv" class="editable-cell" value="97.6"></td><td><input type="text" id="lw_inv" class="editable-cell" value="97.1"></td><td id="trend_inv">↑</td><td><input type="text" id="target_inv" class="editable-cell" value="98"></td><td id="status_inv">🟢 Good</td></tr>
+            <tr><td>Shrinkage %</td><td><input type="text" id="tw_shrink" class="editable-cell" value="0.72"></td><td><input type="text" id="lw_shrink" class="editable-cell" value="0.85"></td><td id="trend_shrink">↓</td><td><input type="text" id="target_shrink" class="editable-cell" value="1"></td><td id="status_shrink">✅ Good</td></tr>
+            <tr><td>Receiving Accuracy %</td><td><input type="text" id="tw_rec" class="editable-cell" value="99.6"></td><td><input type="text" id="lw_rec" class="editable-cell" value="99.3"></td><td id="trend_rec">↑</td><td><input type="text" id="target_rec" class="editable-cell" value="99.5"></td><td id="status_rec">⭐ On Target</td></tr>
+            <tr><td>Refund Ratio %</td><td><input type="text" id="tw_refund" class="editable-cell" value="1.8"></td><td><input type="text" id="lw_refund" class="editable-cell" value="2.3"></td><td id="trend_refund">↓</td><td><input type="text" id="target_refund" class="editable-cell" value="2.5"></td><td id="status_refund">🟢 Good</td></tr>
+            <tr><td>Void Rate %</td><td><input type="text" id="tw_void" class="editable-cell" value="0.9"></td><td><input type="text" id="lw_void" class="editable-cell" value="1.1"></td><td id="trend_void">↓</td><td><input type="text" id="target_void" class="editable-cell" value="1.5"></td><td id="status_void">✅ Good</td></tr>
+            <tr><td>Visibility (RFID) %</td><td><input type="text" id="tw_vis" class="editable-cell" value="96.2"></td><td><input type="text" id="lw_vis" class="editable-cell" value="95.1"></td><td id="trend_vis">↑</td><td><input type="text" id="target_vis" class="editable-cell" value="95"></td><td id="status_vis">🏆 Excellent</td></tr>
+            <tr><td>Adjustment Rate %</td><td><input type="text" id="tw_adj" class="editable-cell" value="0.35"></td><td><input type="text" id="lw_adj" class="editable-cell" value="0.42"></td><td id="trend_adj">↓</td><td><input type="text" id="target_adj" class="editable-cell" value="0.5"></td><td id="status_adj">✅ Good</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="result-card">
+        <span>🏆 INTEGRATED CONTROL INDEX (ICI) = (Inventory Accuracy + Receiving Accuracy + Visibility) / 3</span>
+        <span class="result-value" id="controlIndexValue">0.00</span>
+      </div>
+      <div class="interpretation" id="indexInterp"></div>
+      <div class="card-grid" style="margin-top:1rem;">
+        <div class="card"><h3>Root Cause Diagnosis</h3><div id="rootCauseMsg" class="interpretation"></div></div>
+        <div class="card"><h3>Implementation Review</h3><div class="interpretation">📌 Daily: POS exceptions, high risk SKUs. 📌 Weekly: Cycle count A items. 📌 Monthly: KPI review. 📌 Quarterly: Audit.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6 REFERENCE GAMBAR -->
+  <div id="tabReference" class="tab-panel">
+    <div class="panel-header"><h2>📐 Acuan Rumus & Best Practices</h2><button class="print-btn" onclick="printCurrentTab()"><i class="fas fa-print"></i> Cetak Panel</button></div>
+    <div class="image-reference">
+      <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg-YFb4FzudF-W9XPMpHRCbaQNYUPZU3rY9QFFHXPAZ9CaYHI-rwdBnXcKk8zV5f5HTBBRfxXpkluPXM_Afpq0Gnnj-Eb8fJ8s5pqxzsjPqjgN9dL1yBJawEu77WDEiNBsr28JamMSvzRRNn-3TAMyQqOzgwdSz_5tSZoIIVqS6oZBqTFjT47zWiBmFVR9k/s16000/1776755671908.jpg" target="_blank">
+        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg-YFb4FzudF-W9XPMpHRCbaQNYUPZU3rY9QFFHXPAZ9CaYHI-rwdBnXcKk8zV5f5HTBBRfxXpkluPXM_Afpq0Gnnj-Eb8fJ8s5pqxzsjPqjgN9dL1yBJawEu77WDEiNBsr28JamMSvzRRNn-3TAMyQqOzgwdSz_5tSZoIIVqS6oZBqTFjT47zWiBmFVR9k/s16000/1776755671908.jpg" alt="Formula Reference" style="max-width:100%; border-radius:28px;">
+      </a>
+      <p style="margin-top:16px;">Klik gambar untuk melihat ukuran penuh. 5 most effective controls: Cycle counting, Strict receiving, POS exception, RFID tracking, Employee accountability.</p>
+    </div>
+  </div>
+
+  <div class="footer-note"><i class="fas fa-print"></i> Klik Cetak Panel di setiap tab. Semua data otomatis tersimpan di Local Storage.</div>
+</div>
+
+<script>
+  // ======================= UTILITY =======================
+  function parseNumber(val) {
+    if (!val) return 0;
+    let cleaned = val.toString().replace(/,/g, '');
+    let num = parseFloat(cleaned);
+    return isNaN(num) ? 0 : num;
+  }
+  function formatNumber(num) {
+    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  // ======================= LOCAL STORAGE =======================
+  const STORAGE_KEY = 'inventoryControlData';
+
+  function saveToLocalStorage() {
+    const data = {};
+    // Semua input dengan class 'num-input' (kalkulator)
+    document.querySelectorAll('.num-input').forEach(input => {
+      if (input.id) data[input.id] = input.value;
+    });
+    // Semua editable-cell di tabel dashboard (punya ID unik)
+    const editableCells = ['tw_inv', 'lw_inv', 'target_inv', 'tw_shrink', 'lw_shrink', 'target_shrink',
+      'tw_rec', 'lw_rec', 'target_rec', 'tw_refund', 'lw_refund', 'target_refund',
+      'tw_void', 'lw_void', 'target_void', 'tw_vis', 'lw_vis', 'target_vis',
+      'tw_adj', 'lw_adj', 'target_adj'];
+    editableCells.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function loadFromLocalStorage() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return;
+    try {
+      const data = JSON.parse(saved);
+      // restore num-input
+      for (const [id, value] of Object.entries(data)) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = value;
+          // jika input adalah num-input, format ulang tampilannya agar rapi (ribuan)
+          if (el.classList && el.classList.contains('num-input')) {
+            let numVal = parseNumber(value);
+            el.value = formatNumber(numVal);
+          }
+        }
+      }
+    } catch(e) { console.warn(e); }
+  }
+
+  // ======================= HANDLER INPUT OTOMATIS SAVE =======================
+  function handleNumInput(e) {
+    let raw = parseNumber(e.target.value);
+    e.target.value = formatNumber(raw);
+    updateAllCalculations();
+    saveToLocalStorage();
+  }
+
+  function handleEditableCell(e) {
+    // Biarkan nilai apa adanya, tidak diformat ulang
+    updateAllCalculations();
+    saveToLocalStorage();
+  }
+
+  function bindNumberInputs() {
+    document.querySelectorAll('.num-input').forEach(inp => {
+      inp.removeEventListener('input', handleNumInput);
+      inp.addEventListener('input', handleNumInput);
+    });
+  }
+
+  function bindEditableDashboard() {
+    const editableIds = ['tw_inv', 'lw_inv', 'target_inv', 'tw_shrink', 'lw_shrink', 'target_shrink',
+      'tw_rec', 'lw_rec', 'target_rec', 'tw_refund', 'lw_refund', 'target_refund',
+      'tw_void', 'lw_void', 'target_void', 'tw_vis', 'lw_vis', 'target_vis',
+      'tw_adj', 'lw_adj', 'target_adj'];
+    editableIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.removeEventListener('input', handleEditableCell);
+        el.addEventListener('input', handleEditableCell);
+      }
+    });
+  }
+
+  // ======================= UPDATE SEMUA KALKULASI =======================
+  function updateAllCalculations() {
+    // Tab1
+    let sys = parseNumber(document.getElementById('sysStock')?.value);
+    let phys = parseNumber(document.getElementById('phyStock')?.value);
+    let invAcc = sys > 0 ? (phys / sys) * 100 : (phys > 0 ? 100 : 0);
+    document.getElementById('invAccuracy').innerText = invAcc.toFixed(2)+'%';
+    let variance = sys > 0 ? ((phys - sys) / sys) * 100 : 0;
+    document.getElementById('variancePct').innerHTML = variance.toFixed(2)+'%' + (variance<0?' (Shrinkage)':' (Overage)');
+    let invInterp = invAcc >= 98 ? "✅ Akurasi excellent (≥98%)" : (invAcc>=95?"⚠️ Perlu monitor" : "🔻 Akurasi rendah, segera investigasi");
+    document.getElementById('invAccuracyInterp').innerHTML = invInterp;
+    let unitCost = parseNumber(document.getElementById('unitCost')?.value);
+    let salesVol = parseNumber(document.getElementById('salesVol')?.value);
+    let riskFact = parseNumber(document.getElementById('riskFactor')?.value);
+    let riskScore = (unitCost * salesVol) * riskFact;
+    document.getElementById('riskScore').innerHTML = formatNumber(riskScore);
+    let correct = parseNumber(document.getElementById('correctUnits')?.value);
+    let totalRec = parseNumber(document.getElementById('totalUnitsRec')?.value);
+    let recAcc = totalRec > 0 ? (correct / totalRec) * 100 : 0;
+    document.getElementById('recAccuracy').innerHTML = recAcc.toFixed(2)+'%';
+    let recMsg = recAcc >= 99.5 ? "⭐ Penerimaan sangat akurat" : (recAcc>=98?"⚡ Sedikit penyimpangan":"🚨 Kesalahan penerimaan tinggi");
+    document.getElementById('recInterp').innerHTML = recMsg;
+    let discUnits = parseNumber(document.getElementById('discUnits')?.value);
+    let totalDel = parseNumber(document.getElementById('totalDelivered')?.value);
+    let suppRate = totalDel>0 ? (discUnits/totalDel)*100 : 0;
+    document.getElementById('supplierDiscRate').innerHTML = suppRate.toFixed(2)+'%';
+    let discVal = parseNumber(document.getElementById('discValue')?.value);
+    let purchVal = parseNumber(document.getElementById('purchaseValue')?.value);
+    let discImpact = purchVal>0 ? (discVal/purchVal)*100 : 0;
+    document.getElementById('discImpact').innerHTML = discImpact.toFixed(2)+'%';
+
+    // Tab2
+    let refundVal = parseNumber(document.getElementById('refundVal')?.value);
+    let salesTot = parseNumber(document.getElementById('totalSales')?.value);
+    let refundRatio = salesTot>0 ? (refundVal/salesTot)*100 : 0;
+    document.getElementById('refundRatio').innerHTML = refundRatio.toFixed(2)+'%';
+    document.getElementById('refundInterp').innerHTML = refundRatio > 3 ? "⚠️ Refund tinggi >3%" : (refundRatio>2?"🔍 Monitor":"✔️ Terkendali");
+    let voidTxns = parseNumber(document.getElementById('voidTxns')?.value);
+    let totalTxns = parseNumber(document.getElementById('totalTxns')?.value);
+    let voidRate = totalTxns>0 ? (voidTxns/totalTxns)*100 : 0;
+    document.getElementById('voidRate').innerHTML = voidRate.toFixed(2)+'%';
+    let discountAmt = parseNumber(document.getElementById('discountAmt')?.value);
+    let discRate = salesTot>0 ? (discountAmt/salesTot)*100 : 0;
+    document.getElementById('discountRate').innerHTML = discRate.toFixed(2)+'%';
+    let empExc = parseNumber(document.getElementById('empExceptions')?.value);
+    let empTxnsLocal = parseNumber(document.getElementById('empTxns')?.value);
+    let excPerEmp = empTxnsLocal>0 ? (empExc/empTxnsLocal)*100 : 0;
+    document.getElementById('exceptionPerEmp').innerHTML = excPerEmp.toFixed(2)+'%';
+    document.getElementById('excInterp').innerHTML = excPerEmp > 5 ? "❗ Exception rate tinggi" : "✅ Exception rate wajar";
+
+    // Tab3 RFID
+    let tracked = parseNumber(document.getElementById('trackedInv')?.value);
+    let totalInv = parseNumber(document.getElementById('totalInventory')?.value);
+    let visibility = totalInv>0 ? (tracked/totalInv)*100 : 0;
+    document.getElementById('visibilityPct').innerHTML = visibility.toFixed(2)+'%';
+    let success = parseNumber(document.getElementById('successReads')?.value);
+    let totalTags = parseNumber(document.getElementById('totalTags')?.value);
+    let tagRead = totalTags>0 ? (success/totalTags)*100 : 0;
+    document.getElementById('tagReadAcc').innerHTML = tagRead.toFixed(2)+'%';
+    let days = parseNumber(document.getElementById('detectionDays')?.value);
+    document.getElementById('detectionSpeedDisplay').innerHTML = days + ' hari';
+    let rfidMsg = visibility>=95 ? "🟢 Visibilitas tinggi" : (visibility>=85?"⚠️ Sebagian tidak terlihat":"🔻 Rendah, tingkatkan RFID");
+    document.getElementById('rfidInterp').innerHTML = rfidMsg;
+
+    // Tab4 Employee
+    let book = parseNumber(document.getElementById('bookInv')?.value);
+    let actual = parseNumber(document.getElementById('actualInv')?.value);
+    let salesPeriod = parseNumber(document.getElementById('salesPeriod')?.value);
+    let shrinkageMain = salesPeriod>0 ? ((book - actual)/salesPeriod)*100 : 0;
+    document.getElementById('shrinkagePctMain').innerHTML = shrinkageMain.toFixed(2)+'%';
+    document.getElementById('shrinkInterp').innerHTML = shrinkageMain < 1 ? "✅ Shrinkage rendah" : (shrinkageMain<2?"⚠️ Moderat":"🚨 Kritis");
+    let secShrink = parseNumber(document.getElementById('sectionShrinkValue')?.value);
+    let secSales = parseNumber(document.getElementById('sectionSales')?.value);
+    let secPct = secSales>0 ? (secShrink/secSales)*100 : 0;
+    document.getElementById('sectionShrinkPct').innerHTML = secPct.toFixed(2)+'%';
+    let empExcGlob = parseNumber(document.getElementById('empExceptionsGlobal')?.value);
+    let empTxnsGlob = parseNumber(document.getElementById('empTxnsGlobal')?.value);
+    let excGlobRate = empTxnsGlob>0 ? (empExcGlob/empTxnsGlob)*100 : 0;
+    document.getElementById('exceptionPerEmpGlobal').innerHTML = excGlobRate.toFixed(2)+'%';
+    document.getElementById('empExcInterp').innerHTML = excGlobRate > 5 ? "❗ Exception tinggi, perlu coaching" : "✅ Exception terkendali";
+
+    // Dashboard editable values
+    let twInv = parseNumber(document.getElementById('tw_inv')?.value);
+    let lwInv = parseNumber(document.getElementById('lw_inv')?.value);
+    let targetInv = parseNumber(document.getElementById('target_inv')?.value);
+    updateTrendAndStatus('inv', twInv, lwInv, targetInv, false);
+    let twShrink = parseNumber(document.getElementById('tw_shrink')?.value);
+    let lwShrink = parseNumber(document.getElementById('lw_shrink')?.value);
+    let targetShrink = parseNumber(document.getElementById('target_shrink')?.value);
+    updateTrendAndStatus('shrink', twShrink, lwShrink, targetShrink, true);
+    let twRec = parseNumber(document.getElementById('tw_rec')?.value);
+    let lwRec = parseNumber(document.getElementById('lw_rec')?.value);
+    let targetRec = parseNumber(document.getElementById('target_rec')?.value);
+    updateTrendAndStatus('rec', twRec, lwRec, targetRec, false);
+    let twRefund = parseNumber(document.getElementById('tw_refund')?.value);
+    let lwRefund = parseNumber(document.getElementById('lw_refund')?.value);
+    let targetRefund = parseNumber(document.getElementById('target_refund')?.value);
+    updateTrendAndStatus('refund', twRefund, lwRefund, targetRefund, true);
+    let twVoid = parseNumber(document.getElementById('tw_void')?.value);
+    let lwVoid = parseNumber(document.getElementById('lw_void')?.value);
+    let targetVoid = parseNumber(document.getElementById('target_void')?.value);
+    updateTrendAndStatus('void', twVoid, lwVoid, targetVoid, true);
+    let twVis = parseNumber(document.getElementById('tw_vis')?.value);
+    let lwVis = parseNumber(document.getElementById('lw_vis')?.value);
+    let targetVis = parseNumber(document.getElementById('target_vis')?.value);
+    updateTrendAndStatus('vis', twVis, lwVis, targetVis, false);
+    let twAdj = parseNumber(document.getElementById('tw_adj')?.value);
+    let lwAdj = parseNumber(document.getElementById('lw_adj')?.value);
+    let targetAdj = parseNumber(document.getElementById('target_adj')?.value);
+    updateTrendAndStatus('adj', twAdj, lwAdj, targetAdj, true);
+
+    // INTEGRATED CONTROL INDEX = (Inventory Accuracy + Receiving Accuracy + Visibility) / 3
+    let ici = (twInv + twRec + twVis) / 3;
+    ici = Math.min(100, Math.max(0, ici));
+    document.getElementById('controlIndexValue').innerHTML = ici.toFixed(1) + " / 100";
+    let idxMsg = ici >= 90 ? "🏆 Kontrol inventaris sangat kuat (ICI >90)" : (ici>=80?"📈 Performa baik, terus pertahankan":"⚠️ Perlu peningkatan pada satu atau lebih metrik");
+    document.getElementById('indexInterp').innerHTML = idxMsg;
+
+    // Root cause
+    let rootMsg = "";
+    if (twShrink > 2 && twVoid > 2.5) rootMsg = "⚠️ High Shrinkage + High Void → indikasi internal theft";
+    else if (twInv < 95 && twRec < 98) rootMsg = "⚠️ Akurasi & penerimaan rendah → kegagalan proses";
+    else if (twVis < 85) rootMsg = "⚠️ Visibilitas rendah, tingkatkan RFID";
+    else rootMsg = "✅ Kontrol terintegrasi baik, fokus pada SKU berulang";
+    document.getElementById('rootCauseMsg').innerHTML = rootMsg;
+  }
+
+  function updateTrendAndStatus(key, current, last, target, lowerIsBetter) {
+    let trendSpan = document.getElementById(`trend_${key}`);
+    let statusSpan = document.getElementById(`status_${key}`);
+    if (!trendSpan) return;
+    if (current > last) trendSpan.innerHTML = '↑';
+    else if (current < last) trendSpan.innerHTML = '↓';
+    else trendSpan.innerHTML = '→';
+    let isGood = lowerIsBetter ? (current <= target) : (current >= target);
+    if (isGood) {
+      if (key === 'vis') statusSpan.innerHTML = '🏆 Excellent';
+      else if (key === 'rec') statusSpan.innerHTML = '⭐ On Target';
+      else statusSpan.innerHTML = '✅ Good';
+    } else {
+      let diff = Math.abs(current - target);
+      if (diff < (target*0.1)) statusSpan.innerHTML = '⚠️ Caution';
+      else statusSpan.innerHTML = '🔴 Poor';
+    }
+  }
+
+  // ======================= CETAK TAB =======================
+  window.printCurrentTab = function() {
+    const activePanel = document.querySelector('.tab-panel.active-panel');
+    if (!activePanel) return;
+    const printContent = activePanel.cloneNode(true);
+    printContent.querySelectorAll('.print-btn').forEach(btn => btn.remove());
+    const win = window.open('', '_blank');
+    win.document.write(`<html><head><title>Inventory Report</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>body{font-family:Inter;padding:1rem;} .card{border:1px solid #ccc;margin-bottom:1rem;padding:1rem;border-radius:16px;} table{border-collapse:collapse;width:100%} td,th{border:1px solid #aaa;padding:6px} .print-btn{display:none}</style></head><body>${printContent.innerHTML}</body></html>`);
+    win.document.close();
+    win.print();
+    setTimeout(() => win.close(), 500);
+  };
+
+  // ======================= TAB SWITCHING =======================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabId = btn.getAttribute('data-tab');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active-panel'));
+      document.getElementById(tabId).classList.add('active-panel');
+    });
+  });
+
+  // ======================= INITIALISASI =======================
+  loadFromLocalStorage();        // muat data tersimpan
+  bindNumberInputs();            // binding input kalkulator + auto format & save
+  bindEditableDashboard();       // binding input tabel dashboard + save
+  updateAllCalculations();       // hitung ulang semua tampilan
+  // pastikan setelah load, format ulang num-input agar rapi (sudah dilakukan di loadFromLocalStorage)
+  // tapi untuk jaga-jaga, panggil format ulang
+  document.querySelectorAll('.num-input').forEach(inp => {
+    let val = parseNumber(inp.value);
+    inp.value = formatNumber(val);
+  });
+</script>
+</body>
+</html>
